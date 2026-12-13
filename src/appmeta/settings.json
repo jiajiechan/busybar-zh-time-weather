@@ -6,7 +6,7 @@
       "label": "心知天气 API Key",
       "description": "在 seniverse.com 申请（免费版 key 不含预警权限，需要付费版 key 才有天气预警信息返回）。留空则不显示天气。",
       "type": "string",
-      "default": "SiaolXozmS301GPWS"
+      "default": ""
     },
     "city": {
       "label": "城市",

@@ -172,7 +172,7 @@ curl -X POST "http://10.0.4.20/api/apps/launch?app_id=app.jaychen.time-zh"
 
 | 字段 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `seniverse_key` | string | `SiaolXozmS301GPWS` | 心知天气 API key。**免费版 key 不含预警权限**，需付费版才能显示气象灾害预警 |
+| `seniverse_key` | string | 空（用户必填） | 心知天气 API key。**免费版 key 不含预警权限**，需付费版才能显示气象灾害预警 |
 | `city` | string | `guangzhou` | 城市拼音名。**留空则用 IP 自动定位** |
 
 ---
@@ -180,7 +180,7 @@ curl -X POST "http://10.0.4.20/api/apps/launch?app_id=app.jaychen.time-zh"
 ## 设备访问
 
 - 设备 IP：`10.0.4.20`
-- 管理员密码：`1024`（用于 `X-API-Token` 头鉴权，可换成长 token）
+- 管理员密码：见设备 App 内「设备设置 → API 访问密码」（用于 `X-API-Token` 头鉴权，可换成长 token）
 - 完整 API 规范：`curl http://10.0.4.20/openapi.yaml`（3843 行）
 - 文档页面：`http://10.0.4.20/docs`
 

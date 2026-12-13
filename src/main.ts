@@ -86,7 +86,7 @@ async function loadSettings(): Promise<Settings> {
 
   // 路径 3：代码默认值（key 必须有，否则断网；city 已改为 IP 自动定位，可空）
   return {
-    key: String(values?.seniverse_key ?? "SiaolXozmS301GPWS"),
+    key: String(values?.seniverse_key ?? ""),
     city: String(values?.city ?? ""),
   };
 }
