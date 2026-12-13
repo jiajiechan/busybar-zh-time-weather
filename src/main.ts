@@ -86,8 +86,8 @@ async function loadSettings(): Promise<Settings> {
 
   // 路径 3：代码默认值（key 必须有，否则断网；city 已改为 IP 自动定位，可空）
   return {
-    key: String(values?.seniverse_key ?? ""),
-    city: String(values?.city ?? ""),
+    key: String(values?.seniverse_key || ""),
+    city: String(values?.city || ""),
   };
 }
 
@@ -100,7 +100,7 @@ async function refreshWeather(): Promise<void> {
     // 有真实预警 → 启动全屏滚动警示（3 分钟，back 键可关闭）
     if (weather.alarms.length > 0) {
       const a = weather.alarms[0];
-      alarmMsg = `${a.level}${a.type}预警`;
+      alarmMsg = `${weather.city}，${a.level}${a.type}预警`;
       alarmUntil = Date.now() + ALARM_OVERLAY_MS;
       alarmScrollX = 72;
       lastFingerprint = "";
