@@ -9,6 +9,8 @@ busy bar 中文时钟，天气。 Chinese clock, date and weather scroll display
 
 > 固件环境限制：芯片无硬件解压、运行时缺少 gzip 支持，放弃和风天气，选用心知天气作为数据源，响应无压缩、证书可被设备信任。
 
+![2026-12-13-15-51-23.avif](https://user73872.na.imgto.link/public/20261213/9f0ccda77fcd711bbcdded49-2026-12-13-15-51-23.avif)
+
 ## ✨ 核心功能
 ### 三页循环界面
 1. **时钟页（常驻首页）**
