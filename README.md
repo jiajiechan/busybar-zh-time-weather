@@ -40,7 +40,7 @@ busy bar 中文时钟，天气。 Chinese clock, date and weather scroll display
 ## ⚙️ 配置项 `settings.json`
 |字段|说明|默认值|
 |---|---|---|
-|`seniverse_key`|心知天气API密钥；**免费版不支持灾害预警，预警需要付费密钥**|`SiaolXozmS301GPWS`|
+|`seniverse_key`|心知天气API密钥；**免费版不支持灾害预警，预警需要付费密钥**|``|
 |`city`|城市拼音；留空自动使用IP定位获取城市|`guangzhou`|
 
 > 数据刷新间隔：**15分钟** 更新一次天气信息。
