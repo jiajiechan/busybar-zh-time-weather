@@ -1,0 +1,10 @@
+{
+  "format_version": 1,
+  "id": "app.jaychen.time-zh",
+  "name": "ZH-Time-Weather",
+  "version": "0.0.1",
+  "api_version": "27.12.0",
+  "description": "Chinese clock, date and weather scroll display",
+  "author": "jaychen",
+  "heap_size_kib": 128
+}

@@ -1,131 +1,140 @@
-# zh-time-weather
-busy bar 中文时钟，天气。 Chinese clock, date and weather scroll display
+# Time zh
 
-# ZH‑Time‑Weather 中文时钟天气
-> BUSY Bar 应用 | `app.jaychen.time‑zh` | v0.0.1 | 适配 API 27.12.0+
+Time zh
 
-## 📖 简介
-专为 **BUSY Bar（72×16 LED点阵屏）** 开发的中文时钟天气应用，运行于设备内置 JerryScript，**无需浏览器、Node.js**。在狭长小屏上提供中文时段时钟、日期、实时天气、三日预报、气象灾害预警能力，配套定制双状态像素图标，适配设备正反两面显示。
+A JavaScript app for the BUSY Bar, generated from the BUSY JS app template.
 
-> 固件环境限制：芯片无硬件解压、运行时缺少 gzip 支持，放弃和风天气，选用心知天气作为数据源，响应无压缩、证书可被设备信任。
+## Getting started
 
-![2026-12-13-15-51-23.avif](https://user73872.na.imgto.link/public/20261213/9f0ccda77fcd711bbcdded49-2026-12-13-15-51-23.avif)
-
-## ✨ 核心功能
-### 三页循环界面
-1. **时钟页（常驻首页）**
-中文时段（早上 / 下午 / 深夜）、时分秒时钟、日期、实时温度。
-2. **预报页**
-城市名 + 今天/明天/后天预报，**横向跑马灯滚动**展示。
-3. **详情页**
-湿度、风向风力、降水量、天气现象，每3秒自动轮换切换。
-
-### 气象灾害预警 overlay
-- 获取到气象预警时，全屏滚动白色警示文字：`<预警级别><灾害类型>预警`
-- 附带3分钟自动倒计时，支持预警提示音；按下 `back` 按键可以手动提前关闭弹窗
-- 预警优先级高于普通页面，发生灾害时强制弹出提醒
-
-### 图标资源
-- `icon_front_8x8.png`：正面8×8彩色像素图标（前台列表显示，带有中文元素）
-- `icon_back_11x11.png`：背面11×11灰度像素图标（翻转朝墙显示，ZH标识）
-
-### 按键交互
-|按键|功能|
-|---|---|
-|ok（短按）|页面循环翻页|
-|encoder旋钮|顺时针下一页、逆时针上一页|
-|start（短按）|播放内置 beep 提示音|
-|back（短按）|关闭预警弹窗；无弹窗则退出App|
-
-## ⚙️ 配置项 `settings.json`
-|字段|说明|默认值|
-|---|---|---|
-|`seniverse_key`|心知天气API密钥；**免费版不支持灾害预警，预警需要付费密钥**|`自行申请，从busy网页端填入`|
-|`city`|城市拼音；留空自动使用IP定位获取城市|`guangzhou`|
-
-> 数据刷新间隔：**15分钟** 更新一次天气信息。
-> 注意：市面上免费版大部分都不提供预警字段返回，心知天气免费版也不提供，请使用付费版。和风天气免费版有这个功能却因为 gzip 压缩问题用不了。
-
-![2026-12-13-15-55-10.avif](https://user73872.na.imgto.link/public/20261213/79066680b8872976661b26cc-2026-12-13-15-55-10.avif)
-
-## 📦 部署安装
-### 构建
-```bash
-npm run build
-```
-输出产物：`dist/app.jaychen.time‑zh.tgz`（约20.9KB）
-
-### HTTP API 安装（推荐，规避busy-cli长度bug）
-```bash
-# 1.上传安装包
-curl -X POST -H "Content‑Type: application/octet‑stream" \
-  --data‑binary @dist/app.jaychen.time‑zh.tgz \
-  [http://10.0.4.20/api/apps/stage](http://10.0.4.20/api/apps/stage)
-
-# 2.使用返回的install_key执行安装
-curl -X POST "[http://10.0.4.20/api/apps/install?install_key=](http://10.0.4.20/api/apps/install?install_key=)<返回数字>"
-
-# 3.启动应用
-curl -X POST "[http://10.0.4.20/api/apps/launch?app_id=app.jaychen.time](http://10.0.4.20/api/apps/launch?app_id=app.jaychen.time)‑zh"
+```sh
+npm install
+npm run build         # build the app into dist/app.jaychen.time-zh.tgz
+npm run app:install   # install it on the BUSY Bar connected over USB
+npm run app:run       # launch the installed app
 ```
 
-> 设备默认Wi‑Fi地址：`10.0.4.20`
+The app's id is `app.jaychen.time-zh`, set in `src/appmeta/manifest.json`. An id is `<namespace>.<app>`, at most 32 characters, made of Latin letters, digits, underscores, dashes, and dots, and not starting with a dot. If yours still says `app.example`, change it to your own namespace before publishing.
 
-## 📝 字体渲染说明
-设备内置3套字体，有严格字符限制：
-1. **global（中文）**：用于汉字（时段、城市、预警、天气），**不支持 `℃ % . mm` 符号，渲染会出现方框豆腐块**。
-2. **bold**：仅拉丁数字，用于大字体时钟 `HH:MM:SS`。
-3. **small**：拉丁字符，用于日期、温度、数值、翻页指示点。
+## Layout
 
-> 生僻气象词兼容：霾、浮尘、扬沙、沙尘暴，内置函数自动降级映射为“雾”“尘”，避免方框乱码。
+`src/` is the app — everything in it is yours to edit.
 
-## ⚠️ 已知限制 & 搁置功能
-1. **云端TTS语音朗读（搁置）**
-固件安全策略限制JS应用无法上传音频资源，百度TTS拿到MP3后无法写入设备播放目录。保留函数钩子，未来固件开放权限即可启用；当前仅使用内置beep提示音。
+The entry point is `src/main.ts` (or `src/main.js`). The name is fixed: the build turns it into `scripts/main.js`, the file the BUSY Bar starts. Any imported modules are emitted as separate files alongside it in `scripts/`, unless `npm run build -- --bundle` inlines them.
 
-2. **音频格式**
-设备原生优先支持 `.snd`；打包的 `ding.wav` 预警提示音，固件不识别时自动静默，不会报错。
+`src/main.ts` is run from top to bottom, not imported: it starts the app by calling `main()` at the end and must not export anything. Imported modules can use standard exports.
 
-3. **日志输出**
-`console.log` 不会写入设备日志；调试只可用 `console.error`。
-获取日志命令：
-```bash
-curl -X POST [http://10.0.4.20/api/log_dump](http://10.0.4.20/api/log_dump)
-curl [http://10.0.4.20/api/storage/read?path=/ext/log.txt](http://10.0.4.20/api/storage/read?path=/ext/log.txt)
 ```
-
-4. **和风天气不可用**
-设备芯片STM32U5、RTOS固件、JerryScript三层**完全没有gzip解压能力**，和风强制返回gzip压缩响应，`Accept‑Encoding: identity` 请求头无法生效，因此不选用。
-
-## 📁 项目目录结构
-```
-time‑zh/
-├── src/
-│   ├── main.ts              # 主逻辑：渲染循环、翻页、按键、预警弹窗
-│   ├── weather.ts           # 心知天气接口封装（实况/预报/预警）
+my-app/
+├── src/                          the app
+│   ├── main.ts                   the entry point: function main(), called at the end
 │   ├── appmeta/
-│   │   ├── manifest.json    # App元数据ID、版本、API版本、堆内存
-│   │   ├── settings.json    # 用户配置
-│   │   ├── icon_front_8x8.png
-│   │   └── icon_back_11x11.png
+│   │   ├── manifest.json         id, name, version, api_version
+│   │   ├── settings.json         the settings screen — optional
+│   │   ├── icon_front_8x8.png    front icon, 8×8 color — optional
+│   │   └── icon_back_11x11.png   back icon, 11×11 grayscale — optional
+│   ├── images/
+│   ├── animations/
 │   └── sounds/
-│       └── ding.wav         # 预警提示音
-├── shared/
-│   ├── device.ts            # BUSY Bar设备API封装
-│   └── settings.ts         # 设置读取兼容（双路径兜底）
-└── dist/
-    └── app.jaychen.time‑zh.tgz
+├── shared/                       app-level helpers, imported as @shared/*
 ```
 
-> 设置读取兜底逻辑：优先调用运行时`globalThis.Settings.load()`；失败则调用设备本地http设置接口；最后回退内置默认配置。
+Both icons are optional; without them a default is used.
 
-## 📌版本记录
-- **v0.0.1 | 2026‑12‑13**
-首版发布；三页中文界面、心知天气接入、IP定位、灾害预警Overlay、双像素图标；TTS语音因固件权限搁置；排除和风天气，解决gzip不兼容问题。
+## Resources
 
-## 📎补充提示
-1. 使用预警功能，**必须更换为心知付费版API Key，免费Key没有alarm预警接口权限**。
-2. 设备时间必须准确，HTTPS证书校验依赖系统时间。
-3. 可以访问设备内置文档：`[http://10.0.4.20/docs](http://10.0.4.20/docs)`、openapi.yaml 获取完整设备API参考。
+Anything in `src/` that isn't a source file is copied into the package, sorted by what the BUSY Bar can read:
 
-如果你需要，我可以把这份文档精简成适合项目仓库 `README.md` 的简短版本。
+| Extension | Destination |
+| --- | --- |
+| `.png` `.image` | `images/` |
+| `.anim` | `animations/` |
+| `.snd` | `sounds/` |
+| anything else | `resources/` |
+
+A file in `src/images`, `src/animations` or `src/sounds` keeps its folder as long as the BUSY Bar reads its format.
+
+`images/`, `animations/` and `sounds/` hold only those formats. An image, animation or sound in another format — `.jpg`, `.gif`, `.svg`, `.wav`, `.mp3` and the like — goes to `resources/`, and the build warns that the device cannot read it.
+
+Everything the app draws goes through the layout helpers in `@busy-app/busy-lib`: build a tree out of `row` / `column` / `stack`, hand it to `render()`, and send the result with `device.DisplayDraw()`. The screen is 72×16 pixels.
+
+## Input
+
+`listen("input", handler)` delivers the device keys: `ok`, `start` and `back` with a `press` / `release` / `short` / `long` / `repeat` action, and `encoder` with a `delta` of `1` or `-1`. It returns an unbind function.
+
+Use `short` as the default action for a button press: it fires once, after a normal press and release. `press` fires immediately on key down and is followed by `short`, so handling `press` as a tap can react twice. Use `long` and `repeat` for hold gestures.
+
+## Commands
+
+| Command | Description |
+| --- | --- |
+| `npm run build` | empties `dist/` and builds the package into `dist/app.jaychen.time-zh.tgz` |
+| `npm run build -- --emit dir` | leaves the `app.jaychen.time-zh/` folder instead of the `.tgz` |
+| `npm run build -- --emit both` | leaves the folder and the `.tgz` |
+| `npm run build -- --out <path>` | builds into `<path>` instead, replacing only this app's package there |
+| `npm run build -- --tgz-name <name>` | names the `.tgz`, e.g. `"{id}-{version}.tgz"` |
+| `npm run build -- --no-minify` | readable output, for debugging |
+| `npm run build -- --bundle` | inlines every module into one `main.js` |
+| `npm run build -- --addr <host>` | sets the BUSY Bar address the app connects to, `localhost` by default |
+| `npm run typecheck` | type-checks the app |
+| `npm run app:install` | installs `dist/app.jaychen.time-zh.tgz` on the BUSY Bar; build it first with `npm run build` |
+| `npm run app:uninstall` | removes the app from the BUSY Bar, keeping its settings |
+| `npm run app:run` | launches the installed app |
+| `npm run app:stop` | quits the running app |
+
+The four `app:` commands talk to the BUSY Bar connected over USB. For a device connected over Wi-Fi, pass `--addr <host>` with its network IP address or hostname, and `--password <password>` if password protection is enabled:
+
+```sh
+npm run app:install -- --addr <host>
+npm run app:install -- --addr <host> --password <password>
+```
+
+## Build output
+
+The package folder is named after the app id:
+
+```
+dist/
+└── app.jaychen.time-zh/
+    ├── appmeta/manifest.json
+    ├── scripts/main.js
+    └── images/ animations/ sounds/ resources/
+```
+
+By default the build packs that folder into `dist/app.jaychen.time-zh.tgz`, with the folder itself at the root of the archive, and removes the folder; `--emit dir` keeps only the folder, `--emit both` keeps both. `--tgz-name` gives the archive another name; `{id}` and `{version}` in it are replaced with the manifest values.
+
+## Releasing
+
+Pushing a git tag matching the manifest `version` (e.g. `0.1.0`) builds the app and attaches `app.jaychen.time-zh-<version>.tgz` to a GitHub release. The release notes open with the app's name, id, version and API version. The release fails when the tag differs from the manifest `version`.
+
+## Manifest
+
+`src/appmeta/manifest.json` carries the app's identity and a couple of knobs (see the [apps documentation](https://github.com/busy-app/busybar-firmware/blob/dev/documentation/JavaScript%20Applications.dox.md)):
+
+| Field | Description |
+| --- | --- |
+| `format_version` | manifest format, `1` — required |
+| `id` | up to 32 characters — required |
+| `name` | display name — required |
+| `version` | semver, e.g. `1.0.0` — required |
+| `api_version` | minimum BUSY Bar HTTP API version the app needs, e.g. `27.12.0` — required |
+| `description`, `author` | free form, default `""` |
+| `heap_size_kib` | memory for the app heap, 1–512, default 128 |
+| `debug` | when true, shown only in developer mode, default false |
+
+Raise `heap_size_kib` if the app runs out of memory.
+
+## Node version
+
+The app builds on Node 24 — the version in `.nvmrc` and the range `engines` allows. Node 26 breaks the build and is excluded. With `fnm` or `nvm` installed, `fnm use` / `nvm use` picks the right one up from `.nvmrc`.
+
+## Settings
+
+To give the app a settings screen, add `src/appmeta/settings.json` describing the fields, then read the stored values:
+
+```ts
+import { loadValues } from "@shared/settings";
+
+const values = await loadValues();
+```
+
+`loadValues()` returns `null` when nothing is stored yet — use the defaults.
