@@ -45,6 +45,8 @@ busy bar 中文时钟，天气。 Chinese clock, date and weather scroll display
 
 > 数据刷新间隔：**15分钟** 更新一次天气信息。
 
+![2026-12-13-15-55-10.avif](https://user73872.na.imgto.link/public/20261213/79066680b8872976661b26cc-2026-12-13-15-55-10.avif)
+
 ## 📦 部署安装
 ### 构建
 ```bash
