@@ -1,16 +1,34 @@
 {
   "format_version": 1,
-  "version": 3,
+  "version": 4,
   "fields": {
+    "provider": {
+      "label": "天气数据源",
+      "description": "选择用哪个天气 API：seniverse（心知）或 qweather（和风）。留空默认心知。",
+      "type": "string",
+      "default": "seniverse"
+    },
     "seniverse_key": {
       "label": "心知天气 API Key",
-      "description": "在 seniverse.com 申请（免费版 key 不含预警权限，需要付费版 key 才有天气预警信息返回）。留空则不显示天气。",
+      "description": "在 seniverse.com 申请（免费版 key 不含预警权限，需要付费版 key 才有天气预警信息返回）。provider 选心知时必填。",
+      "type": "string",
+      "default": ""
+    },
+    "qweather_key": {
+      "label": "和风天气 API Key",
+      "description": "在 dev.qweather.com 申请。provider 选和风时必填。",
+      "type": "string",
+      "default": ""
+    },
+    "qweather_api_url": {
+      "label": "和风代理 API URL",
+      "description": "和风专属主机强制 gzip 压缩响应，设备无法解压。这里填你自建反代的地址（如 http://192.168.1.100:8080），代理负责解压后明文转发给设备。留空则直连和风（会失败）。",
       "type": "string",
       "default": ""
     },
     "city": {
       "label": "城市",
-      "description": "城市拼音名，例如 guangzhou / beijing / shanghai。留空则用 IP 自动定位。",
+      "description": "城市拼音名，例如 guangzhou / beijing / shanghai。心知留空则用 IP 自动定位；和风留空默认广州。",
       "type": "string",
       "default": "guangzhou"
     }

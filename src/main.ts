@@ -23,11 +23,14 @@ function dayPeriod(h: number): string {
 }
 
 type Settings = {
-  key: string;
+  provider: string;
+  seniverseKey: string;
+  qweatherKey: string;
+  qweatherApiUrl: string;
   city: string;
 };
 
-const DEFAULTS: Settings = { key: "", city: "北京" };
+const DEFAULTS: Settings = { provider: "seniverse", seniverseKey: "", qweatherKey: "", qweatherApiUrl: "", city: "" };
 
 let settings: Settings = DEFAULTS;
 let weather: Weather | undefined;
@@ -84,9 +87,12 @@ async function loadSettings(): Promise<Settings> {
     }
   }
 
-  // 路径 3：代码默认值（key 必须有，否则断网；city 已改为 IP 自动定位，可空）
+  // 路径 3：代码默认值（provider 默认心知，其余留空由用户在设置页填写）
   return {
-    key: String(values?.seniverse_key || ""),
+    provider: String(values?.provider || "seniverse"),
+    seniverseKey: String(values?.seniverse_key || ""),
+    qweatherKey: String(values?.qweather_key || ""),
+    qweatherApiUrl: String(values?.qweather_api_url || ""),
     city: String(values?.city || ""),
   };
 }
@@ -95,7 +101,7 @@ async function loadSettings(): Promise<Settings> {
 
 async function refreshWeather(): Promise<void> {
   try {
-    weather = await fetchWeather({ key: settings.key, host: settings.host, city: settings.city });
+    weather = await fetchWeather(settings);
     weatherErr = "";
     // 有真实预警 → 启动全屏滚动警示（3 分钟，back 键可关闭）
     if (weather.alarms.length > 0) {
@@ -329,18 +335,6 @@ let speaking = false;
 async function speakCurrentPage(): Promise<void> {
   if (speaking) return;
   speaking = true;
-  // 【临时探针】枚举 globalThis 上所有对象，找 gzip/zlib/decompress 相关 API。
-  try {
-    const g = globalThis as Record<string, unknown>;
-    console.error(`[gz] globalThis keys=${Object.keys(g).join(",")}`);
-    // 逐个检查常见压缩相关命名空间
-    for (const name of ["zlib", "Zlib", "gzip", "Gzip", "decompress", "Decompress", "DecompressionStream", "CompressionStream", "Uint8Array", "ArrayBuffer"]) {
-      const v = g[name];
-      console.error(`[gz] ${name} type=${typeof v} ${v && typeof v === "object" ? "keys=" + Object.keys(v as object).join(",") : ""}`);
-    }
-  } catch (e) {
-    console.error(`[gz] probe error=${String(e)}`);
-  }
   try {
     await device.AudioPlay({ application_name: APP, stock_path: "beep.snd" });
   } catch { /* audio unsupported */ }
