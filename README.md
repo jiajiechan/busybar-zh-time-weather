@@ -1,10 +1,10 @@
 # ZH‑Time‑Weather 中文时钟天气
-> BUSY Bar 应用 | `app.jaychen.time‑zh` | v0.0.1 | 适配 API 27.12.0+
+> BUSY Bar 应用 | `app.jaychen.time‑zh` | v0.0.2 | 适配 API 27.12.0+
 
 ## 📖 简介
 专为 **BUSY Bar（72×16 LED点阵屏）** 开发的中文时钟天气应用，运行于设备内置 JerryScript，**无需浏览器、Node.js**。在狭长小屏上提供中文时段时钟、日期、实时天气、三日预报、气象灾害预警能力，配套定制双状态像素图标，适配设备正反两面显示。
 
-> 固件环境限制：芯片无硬件解压、运行时缺少 gzip 支持，放弃和风天气，选用心知天气作为数据源，响应无压缩、证书可被设备信任。
+> **双数据源**：默认心知天气（直连）；可选和风天气（通过自建 gzip 解压代理）。设备三层（芯片/RTOS/JerryScript）无 gzip 解压能力，和风强制 gzip 响应，需代理中转解压。
 
 ![2026-12-13-15-51-23.avif](https://user73872.na.imgto.link/public/20261213/9f0ccda77fcd711bbcdded49-2026-12-13-15-51-23.avif)
 
@@ -39,8 +39,11 @@
 ## ⚙️ 配置项 `settings.json`
 |字段|说明|默认值|
 |---|---|---|
+|`provider`|数据源选择：`seniverse`（直连）/ `qweather`（走代理）|`seniverse`|
 |`seniverse_key`|心知天气API密钥；**免费版不支持灾害预警，预警需要付费密钥**|空（用户必填）|
-|`city`|城市拼音；留空自动使用IP定位获取城市|`guangzhou`|
+|`qweather_key`|和风天气API密钥（你的专属主机绑定的 key）|空|
+|`qweather_api_url`|和风代理 URL，如 `https://api.example.com`（不带端口，走 443）|空|
+|`city`|城市拼音名（两个数据源通用）；留空心知用 IP 定位，和风默认广州|空|
 
 > 数据刷新间隔：**15分钟** 更新一次天气信息。
 
@@ -69,6 +72,57 @@ curl -X POST "[http://10.0.4.20/api/apps/launch?app_id=app.jaychen.time](http://
 
 > 设备默认Wi‑Fi地址：`10.0.4.20`
 
+## 🔧 和风 gzip 中转搭建（可选）
+设备三层（芯片/RTOS/JerryScript）无 gzip 解压能力，和风 API 强制返回 gzip 响应，需自建代理中转解压。代理脚本：[proxy/qweather_proxy.py](proxy/qweather_proxy.py)，仅依赖 Python 标准库，Python 3.9+ 兼容。
+
+### 架构
+```
+设备 (JerryScript)
+  → HTTPS 443 (你的域名，Nginx + SSL证书)
+  → 127.0.0.1:18765 (Python 代理，纯转发+gzip解压)
+  → pg3wt5nvev.re.qweatherapi.com (和风专属主机)
+```
+
+### 部署步骤
+1. **部署代理脚本**
+   ```bash
+   # 上传 proxy/qweather_proxy.py 到服务器，修改 QWEATHER_HOST 为你的和风专属主机
+   # 启动（后台运行）
+   nohup python3 proxy/qweather_proxy.py > /var/log/qweather_proxy.log 2>&1 &
+   ```
+
+2. **Nginx 反向代理 + SSL**
+   ```nginx
+   server {
+     listen 443 ssl;
+     server_name api.example.com;
+
+     ssl_certificate     /path/to/fullchain.pem;
+     ssl_certificate_key /path/to/privkey.pem;
+
+     location / {
+       proxy_pass http://127.0.0.1:18765;
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+     }
+   }
+   ```
+
+3. **宝塔守护（计划任务）**
+   在宝塔面板添加计划任务：每 5 分钟执行 `pgrep -f qweather_proxy.py || nohup python3 /path/to/qweather_proxy.py &`，确保代理进程常驻。
+
+4. **App 配置**
+   在 `settings.json` 中设置：
+   ```json
+   {
+     "provider": "qweather",
+     "qweather_key": "你的和风API密钥",
+     "qweather_api_url": "https://api.example.com"
+   }
+   ```
+
+> 代理职责纯粹：只转发请求 + 解压 gzip 响应。城市名→LocationID 解析由 App 端 JS 完成，无需代理参与。
+
 ## 📝 字体渲染说明
 设备内置3套字体，有严格字符限制：
 1. **global（中文）**：用于汉字（时段、城市、预警、天气），**不支持 `℃ % . mm` 符号，渲染会出现方框豆腐块**。
@@ -92,15 +146,15 @@ curl -X POST [http://10.0.4.20/api/log_dump](http://10.0.4.20/api/log_dump)
 curl [http://10.0.4.20/api/storage/read?path=/ext/log.txt](http://10.0.4.20/api/storage/read?path=/ext/log.txt)
 ```
 
-4. **和风天气不可用**
-设备芯片STM32U5、RTOS固件、JerryScript三层**完全没有gzip解压能力**，和风强制返回gzip压缩响应，`Accept‑Encoding: identity` 请求头无法生效，因此不选用。
+4. **和风天气 gzip 限制（已通过代理解决）**
+设备芯片STM32U5、RTOS固件、JerryScript三层**完全没有gzip解压能力**，和风强制返回gzip压缩响应，`Accept‑Encoding: identity` 请求头无法生效。v0.0.2 起通过自建 Python 代理中转解压解决，详见下文「和风 gzip 中转搭建」章节。
 
 ## 📁 项目目录结构
 ```
 time‑zh/
 ├── src/
 │   ├── main.ts              # 主逻辑：渲染循环、翻页、按键、预警弹窗
-│   ├── weather.ts           # 心知天气接口封装（实况/预报/预警）
+│   ├── weather.ts           # 双数据源：心知天气（直连）+ 和风天气（经代理）
 │   ├── appmeta/
 │   │   ├── manifest.json    # App元数据ID、版本、API版本、堆内存
 │   │   ├── settings.json    # 用户配置
@@ -111,6 +165,8 @@ time‑zh/
 ├── shared/
 │   ├── device.ts            # BUSY Bar设备API封装
 │   └── settings.ts         # 设置读取兼容（双路径兜底）
+├── proxy/
+│   └── qweather_proxy.py    # 和风gzip解压代理（纯转发，Python标准库）
 └── dist/
     └── app.jaychen.time‑zh.tgz
 ```
@@ -118,6 +174,8 @@ time‑zh/
 > 设置读取兜底逻辑：优先调用运行时`globalThis.Settings.load()`；失败则调用设备本地http设置接口；最后回退内置默认配置。
 
 ## 📌版本记录
+- **v0.0.2 | 2026‑12‑15**
+新增和风天气双数据源支持（经自建 gzip 代理中转）；新增 `provider`/`qweather_key`/`qweather_api_url` 配置项；城市名拼音通用支持；App 端 JS 完成和风城市→LocationID 解析；附带 `proxy/qweather_proxy.py` 代理脚本。
 - **v0.0.1 | 2026‑12‑13**
 首版发布；三页中文界面、心知天气接入、IP定位、灾害预警Overlay、双像素图标；TTS语音因固件权限搁置；排除和风天气，解决gzip不兼容问题。
 
@@ -125,5 +183,3 @@ time‑zh/
 1. 使用预警功能，**必须更换为心知付费版API Key，免费Key没有alarm预警接口权限**。
 2. 设备时间必须准确，HTTPS证书校验依赖系统时间。
 3. 可以访问设备内置文档：`[http://10.0.4.20/docs](http://10.0.4.20/docs)`、openapi.yaml 获取完整设备API参考。
-
-如果你需要，我可以把这份文档精简成适合项目仓库 `README.md` 的简短版本。

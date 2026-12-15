@@ -163,19 +163,41 @@ async function fetchSeniverse(s: WeatherSettings): Promise<Weather> {
 
 // ---------- 和风天气 (QWeather via proxy) ----------
 
-/**
- * 和风分支：请求走用户自建代理（qweatherApiUrl），代理负责解压 gzip。
- * 设备发明文 HTTP 请求到代理，代理转发到和风专属主机并解压。
- *
- * location 参数：和风用 Location ID（如 101280101=广州）或经纬度。
- * 用户在 city 设置里填和风 Location ID（纯数字）。留空默认广州 101280101。
+/** 判断 location 是 LocationID（纯数字）还是经纬度（含逗号） */
+function isLocationIdOrCoord(loc: string): boolean {
+  if (loc.includes(",")) return true; // 经纬度 113.29,23.13
+  return /^\d{5,}$/.test(loc); // LocationID 101280101
+}
+
+/** 和风分支：请求走用户自建代理（qweatherApiUrl），代理负责解压 gzip。
+ * 城市名解析由 app 端做：如果填的是拼音名（如 guangzhou），先查 GeoAPI 拿 LocationID。
  */
 async function fetchQWeather(s: WeatherSettings): Promise<Weather> {
   if (!s.qweatherKey) throw new WeatherFetchError({ kind: "no_key" });
   if (!s.qweatherApiUrl) throw new WeatherFetchError({ kind: "no_proxy" });
 
-  const loc = s.city || "101280101"; // 留空默认广州
+  let loc = s.city || "guangzhou"; // 默认广州，拼音名自动解析
+  let displayCity = s.city || ""; // 显示用的中文/拼音名
   const base = s.qweatherApiUrl.replace(/\/$/, "");
+
+  // 非 LocationID / 经纬度 → 先查 GeoAPI 拿 ID
+  if (!isLocationIdOrCoord(loc)) {
+    try {
+      const geoRes = await fetchWithTimeout(
+        `${base}/geo/v2/city/lookup?key=${encodeURIComponent(s.qweatherKey)}&location=${encodeURIComponent(loc)}&number=1`,
+        8000
+      );
+      if (geoRes.ok) {
+        const geoBody = await geoRes.json() as { code?: string; location?: Array<{ id?: string; name?: string }> };
+        if (geoBody.code === "200" && geoBody.location?.[0]) {
+          const g = geoBody.location[0];
+          if (g.id) loc = g.id;
+          if (g.name) displayCity = g.name; // 如 "广州市"
+        }
+      }
+    } catch { /* GeoAPI 失败就用原始 loc 兜底 */ }
+  }
+
   const keyQs = `key=${encodeURIComponent(s.qweatherKey)}&location=${encodeURIComponent(loc)}`;
 
   const [nowRes, dailyRes] = await Promise.all([
@@ -230,7 +252,7 @@ async function fetchQWeather(s: WeatherSettings): Promise<Weather> {
   }
 
   return {
-    city: loc, // 和风不返回城市名，用 location ID
+    city: displayCity || loc, // GeoAPI 拿到中文名最好，否则回退拼音/ID
     temp: Number(now.temp),
     text: now.text ?? "",
     today: {

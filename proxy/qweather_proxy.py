@@ -1,22 +1,12 @@
 #!/usr/bin/env python3
 """
-和风天气 gzip 解压代理（本地运行）。
+和风天气 gzip 解压代理（纯转发版）。
 
-问题：和风专属主机（*.re.qweatherapi.com）强制 gzip 压缩响应，
-BUSY Bar 设备的 JS 运行时没有解压能力（无 zlib/DecompressionStream），
-直接 fetch 和风会拿到压缩二进制，res.json() 解析失败。
+架构：
+  设备 → https://api.jay.tg (443/8765, Nginx+SSL) → 127.0.0.1:18765 (本脚本) → 和风
 
-这个代理跑在你的电脑（局域网内），负责：
-1. 接收设备发来的明文 HTTP 请求（路径 = 和风 API 路径，如 /v7/weather/now）
-2. 转发到和风专属主机，自动解压 gzip 响应
-3. 把明文 JSON 返回给设备（设备可直接 res.json()）
-
-用法：
-  1. 把 QWEATHER_HOST 改成你的和风专属主机（如 pg3wt5nvev.re.qweatherapi.com）
-  2. python3 qweather_proxy.py
-  3. 设备设置页「和风代理 API URL」填 http://<你的电脑IP>:8765
-
-依赖：仅 Python 标准库，无需 pip install。
+职责：只转发请求 + 解压和风 gzip 响应。城市名→LocationID 解析由 app 端 JS 完成。
+依赖：仅 Python 标准库。
 """
 
 import gzip
@@ -26,8 +16,9 @@ import urllib.request
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
 # ===== 配置 =====
-QWEATHER_HOST = "pg3wt5nvev.re.qweatherapi.com"  # ← 改成你的专属主机
-LISTEN_PORT = 8765
+QWEATHER_HOST = "pg3wt5nvev.re.qweatherapi.com"  # ← 你的和风专属主机
+LISTEN_HOST = "0.0.0.0"
+LISTEN_PORT = 18765
 # ================
 
 UPSTREAM = f"https://{QWEATHER_HOST}"
@@ -40,7 +31,6 @@ class Handler(BaseHTTPRequestHandler):
             req = urllib.request.Request(url, headers={"Accept-Encoding": "identity"})
             with urllib.request.urlopen(req, timeout=10) as resp:
                 body = resp.read()
-                # 和风无视 Accept-Encoding: identity 仍返回 gzip，这里兜底解压
                 if resp.headers.get("Content-Encoding", "").lower() == "gzip":
                     body = gzip.decompress(body)
                 data = json.loads(body)
@@ -59,11 +49,9 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(err)
 
     def log_message(self, fmt, *args):
-        # 简化日志，只打请求行
         sys.stderr.write(f"[proxy] {self.path}\n")
 
 
 if __name__ == "__main__":
-    print(f"和风代理监听 http://0.0.0.0:{LISTEN_PORT} → {UPSTREAM}")
-    print("设备设置页「和风代理 API URL」填 http://<本机IP>:" + str(LISTEN_PORT))
-    HTTPServer(("0.0.0.0", LISTEN_PORT), Handler).serve_forever()
+    print(f"和风代理监听 http://{LISTEN_HOST}:{LISTEN_PORT} → {UPSTREAM}")
+    HTTPServer((LISTEN_HOST, LISTEN_PORT), Handler).serve_forever()
