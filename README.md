@@ -39,11 +39,11 @@
 ## ⚙️ 配置项 `settings.json`
 |字段|说明|默认值|
 |---|---|---|
-|`provider`|数据源选择：`seniverse`（直连）/ `qweather`（走代理）|`seniverse`|
+|`provider`|数据源选择：`seniverse`（心知天气）/ `qweather`（和风天气，走代理）|`seniverse`|
 |`seniverse_key`|心知天气API密钥；**免费版不支持灾害预警，预警需要付费密钥**|空（用户必填）|
-|`qweather_key`|和风天气API密钥（你的专属主机绑定的 key）|空|
-|`qweather_api_url`|和风代理 URL，如 `https://api.example.com`（不带端口，走 443）|空|
-|`city`|城市拼音名（两个数据源通用）；留空心知用 IP 定位，和风默认广州|空|
+|`qweather_key`|和风天气API密钥（免费版支持灾害预警）|空|
+|`qweather_api_url`|和风代理 URL，如 `https://api.example.com`（根据自己需求有端口就要加:端口号）|空|
+|`city`|城市拼音名（两个数据源通用）；|空guangzhou|
 
 > 数据刷新间隔：**15分钟** 更新一次天气信息。
 
@@ -91,7 +91,7 @@ curl -X POST "[http://10.0.4.20/api/apps/launch?app_id=app.jaychen.time](http://
    nohup python3 proxy/qweather_proxy.py > /var/log/qweather_proxy.log 2>&1 &
    ```
 
-2. **Nginx 反向代理 + SSL**
+2. **Nginx 反向代理 + SSL证书（宝塔面板可直接使用网站->fx代理）**
    ```nginx
    server {
      listen 443 ssl;
